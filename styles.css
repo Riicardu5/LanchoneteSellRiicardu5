@@ -737,6 +737,21 @@ code {
   border-bottom: 3px solid var(--accent); display: inline-block;
 }
 .product-card .card-meta { margin-top: auto; }
+.product-photo {
+  width: calc(100% + 3rem); height: 180px; object-fit: cover;
+  margin: -1.5rem -1.5rem 0.6rem; border-radius: var(--radius) var(--radius) 0 0;
+  background: var(--bg-soft);
+}
+.product-photo-empty {
+  display: grid; place-items: center; font-size: 3rem;
+  background: linear-gradient(145deg, var(--bg-soft), var(--border));
+}
+.product-thumb {
+  width: 56px; height: 56px; object-fit: cover; border-radius: 10px;
+  border: 1px solid var(--border); background: var(--bg-soft);
+}
+.prod-image-field { display: flex; gap: 0.5rem; align-items: center; }
+.prod-image-field input { flex: 1; }
 .option-grid-2 { grid-template-columns: 1fr 1fr; }
 .field select {
   width: 100%; font: inherit; color: var(--text); background: var(--bg-soft);
@@ -795,7 +810,7 @@ label.field { display: block; margin-block: 1rem; }
   display: grid; grid-template-columns: 1fr auto auto auto; gap: 0.7rem; align-items: center;
   padding-block: 0.6rem; border-bottom: 1px solid var(--border);
 }
-.catalog-row-product { grid-template-columns: 1.4fr 1fr 0.7fr 1.6fr auto auto auto; }
+.catalog-row-product { grid-template-columns: 1.2fr 0.9fr 0.6fr 1.3fr 1.5fr auto auto auto; }
 .catalog-row input[type="text"], .catalog-row input[type="number"], .catalog-row select {
   font: inherit; color: var(--text); background: var(--bg-soft);
   border: 1.5px solid var(--border); border-radius: 10px; padding: 0.55rem 0.75rem; width: 100%;

@@ -75,7 +75,7 @@ async function createSession(sql, ownerId) {
 
 const productOut = (p) => ({
   id: p.id, categoryId: p.category_id, name: p.name, description: p.description,
-  priceCents: p.price_cents, active: p.active,
+  priceCents: p.price_cents, active: p.active, imageUrl: p.image_url || '',
 });
 
 async function shopBundle(sql, slug) {
@@ -388,6 +388,10 @@ async function ownerCrud(sql, owner, kind, method, id, body) {
         WHERE id = ${id} AND shop_id = ${owner.shop_id} RETURNING id`;
       return rows.length ? json({ ok: true }) : fail(404, 'Categoria não encontrada.');
     }
+    const imageUrl = String(body.imageUrl || '').trim();
+    if (imageUrl && (imageUrl.length > 1000 || !/^https?:\/\/[^\s]+$/i.test(imageUrl))) {
+      return fail(400, 'URL da foto inválida. Use um link http/https ou deixe vazio.');
+    }
     const price = Number(body.priceCents);
     if (!Number.isInteger(price) || price < 0) return fail(400, 'Preço inválido.');
     let categoryId = body.categoryId || null;
@@ -397,16 +401,17 @@ async function ownerCrud(sql, owner, kind, method, id, body) {
     }
     if (method === 'POST') {
       const [row] = await sql`
-        INSERT INTO products (shop_id, category_id, name, description, price_cents, sort_order)
+        INSERT INTO products (shop_id, category_id, name, description, price_cents, sort_order, image_url)
         VALUES (${owner.shop_id}, ${categoryId}, ${name},
-                ${String(body.description || '').slice(0, 300)}, ${price}, ${sortOrder})
+                ${String(body.description || '').slice(0, 300)}, ${price}, ${sortOrder}, ${imageUrl})
         RETURNING id`;
       return json({ id: row.id }, 201);
     }
     const rows = await sql`
       UPDATE products SET category_id = ${categoryId}, name = ${name},
         description = ${String(body.description || '').slice(0, 300)},
-        price_cents = ${price}, sort_order = ${sortOrder}, active = ${body.active !== false}
+        price_cents = ${price}, sort_order = ${sortOrder}, active = ${body.active !== false},
+        image_url = ${imageUrl}
       WHERE id = ${id} AND shop_id = ${owner.shop_id} RETURNING id`;
     return rows.length ? json({ ok: true }) : fail(404, 'Produto não encontrado.');
   }

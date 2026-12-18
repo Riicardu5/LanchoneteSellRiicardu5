@@ -1,6 +1,6 @@
 /* ============================================================
    Lanche do Zé (público) — cardápio, carrinho e checkout via /api.
-   O painel do dono fica em /admin (admin.js).
+   Página pública: só cardápio, carrinho e checkout.
    ============================================================ */
 'use strict';
 
@@ -71,7 +71,11 @@ function renderShop(data) {
 }
 
 function productCard(p) {
+  const photo = p.imageUrl
+    ? `<img class="product-photo" src="${esc(p.imageUrl)}" alt="${esc(p.name)}" loading="lazy" onerror="this.outerHTML='<div class=\'product-photo product-photo-empty\' aria-hidden=\'true\'>🍔</div>'" />`
+    : `<div class="product-photo product-photo-empty" aria-hidden="true">🍔</div>`;
   return `<article class="card product-card">
+    ${photo}
     <h3>${esc(p.name)}</h3>
     <p>${esc(p.description)}</p>
     <div class="card-meta"><span class="price">${money(p.priceCents)}</span></div>

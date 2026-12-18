@@ -38,10 +38,22 @@ servidor a partir dos preços do banco.
 3. **Deploy**. Depois abra o site e confira se o cardápio carregou.
 
 ### 3. Criar o login do dono
-1. Abra `https://SEU-SITE.netlify.app/admin`
+1. Abra `https://SEU-SITE.netlify.app/admin` digitando o endereço direto
+   (não há botão de login na página pública, de propósito: cliente não
+   precisa ver acesso do dono). Salve nos favoritos.
 2. Preencha nome, e-mail, senha (mín. 8) e o `SETUP_TOKEN`
 3. Depois disso o cadastro fecha pra sempre. Pode apagar/rotacionar o
    `SETUP_TOKEN` no Netlify.
+
+> **Banco criado antes da foto do produto?** Rode esta linha no SQL Editor
+> do Neon (uma vez só) pra adicionar a coluna da foto:
+>
+> ```sql
+> ALTER TABLE products ADD COLUMN IF NOT EXISTS image_url text NOT NULL DEFAULT '';
+> ```
+>
+> A foto de cada produto é uma URL (http/https) editável no `/admin`,
+> aba Cardápio — cole o link da imagem e confira a prévia antes de salvar.
 
 ### 4. Testar de ponta a ponta
 Faça um pedido como cliente na página pública (dentro do horário de
@@ -83,7 +95,7 @@ credenciais do cliente em variáveis de ambiente — nunca no código.
 
 ```
 index.html / app.js      página pública: cardápio, carrinho, checkout
-admin.html / admin.js    painel do dono em /admin (link discreto "Entrar")
+admin.html / admin.js    painel do dono em /admin (sem link na página pública)
 styles.css               visual (cores quentes, responsivo)
 netlify/functions/api.mjs  API: /api/shop, /api/orders, /api/auth/*, /api/owner/*
 lib/logic.mjs            lógica pura (totais, Pix/CRC16, faturamento, fuso)

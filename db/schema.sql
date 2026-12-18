@@ -62,6 +62,7 @@ CREATE TABLE IF NOT EXISTS products (
   category_id uuid REFERENCES categories(id) ON DELETE SET NULL,
   name        text NOT NULL,
   description text NOT NULL DEFAULT '',
+  image_url   text NOT NULL DEFAULT '',
   price_cents integer NOT NULL CHECK (price_cents >= 0),
   active      boolean NOT NULL DEFAULT true,
   sort_order  integer NOT NULL DEFAULT 0,
@@ -69,6 +70,8 @@ CREATE TABLE IF NOT EXISTS products (
 );
 CREATE INDEX IF NOT EXISTS products_shop_idx ON products(shop_id, active, sort_order);
 CREATE INDEX IF NOT EXISTS products_category_idx ON products(category_id);
+-- bancos criados antes da foto do produto:
+ALTER TABLE products ADD COLUMN IF NOT EXISTS image_url text NOT NULL DEFAULT '';
 
 CREATE TABLE IF NOT EXISTS orders (
   id                 uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -134,24 +137,46 @@ CROSS JOIN (VALUES
 WHERE s.slug = 'lanche-do-ze'
   AND NOT EXISTS (SELECT 1 FROM categories x WHERE x.shop_id = s.id);
 
-INSERT INTO products (shop_id, category_id, name, description, price_cents, sort_order)
-SELECT s.id, c.id, v.name, v.description, v.price_cents, v.sort_order
+INSERT INTO products (shop_id, category_id, name, description, price_cents, sort_order, image_url)
+SELECT s.id, c.id, v.name, v.description, v.price_cents, v.sort_order, v.image_url
 FROM shops s
 CROSS JOIN (VALUES
-  ('Lanches',    'X-Burger da Casa', 'Hambúrguer 150g, queijo, alface, tomate e molho especial no pão brioche.', 2490, 1),
-  ('Lanches',    'X-Bacon Crocante', 'Hambúrguer 150g, bacon crocante, cheddar cremoso e cebola caramelizada.', 2990, 2),
-  ('Lanches',    'X-Tudo do Zé',     'Dois hambúrgueres, bacon, ovo, queijo, presunto, alface e tomate. O mais pedido.', 3890, 3),
-  ('Lanches',    'Frango Crocante',  'Filé de frango empanado, queijo, alface e maionese da casa.', 2690, 4),
-  ('Lanches',    'Veggie Burger',    'Hambúrguer de grão-de-bico, queijo, alface, tomate e molho de ervas.', 2790, 5),
-  ('Porções',    'Batata Frita',     'Porção generosa com páprica e sal grosso. Serve 2 pessoas.', 1990, 1),
-  ('Porções',    'Batata com Cheddar e Bacon', 'Batata frita coberta com cheddar cremoso e bacon em cubos.', 2790, 2),
-  ('Porções',    'Anéis de Cebola',  'Anéis de cebola empanados com molho barbecue.', 1890, 3),
-  ('Bebidas',    'Refrigerante Lata', 'Coca, Guaraná ou Sprite — 350ml bem gelado.', 700, 1),
-  ('Bebidas',    'Suco Natural',     'Laranja, maracujá ou abacaxi com hortelã — 500ml.', 1200, 2),
-  ('Bebidas',    'Milkshake',        'Chocolate, morango ou Ovomaltine — 400ml com chantilly.', 1890, 3),
-  ('Sobremesas', 'Brownie com Sorvete', 'Brownie quentinho com sorvete de creme e calda de chocolate.', 1690, 1),
-  ('Sobremesas', 'Pudim da Casa',    'Pudim de leite condensado com calda de caramelo.', 990, 2)
-) AS v(category_name, name, description, price_cents, sort_order)
+  ('Lanches',    'X-Burger da Casa', 'Hambúrguer 150g, queijo, alface, tomate e molho especial no pão brioche.', 2490, 1, 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=800&q=80'),
+  ('Lanches',    'X-Bacon Crocante', 'Hambúrguer 150g, bacon crocante, cheddar cremoso e cebola caramelizada.', 2990, 2, 'https://images.unsplash.com/photo-1553979459-d2229ba7433b?auto=format&fit=crop&w=800&q=80'),
+  ('Lanches',    'X-Tudo do Zé',     'Dois hambúrgueres, bacon, ovo, queijo, presunto, alface e tomate. O mais pedido.', 3890, 3, 'https://images.unsplash.com/photo-1550547660-d9450f859349?auto=format&fit=crop&w=800&q=80'),
+  ('Lanches',    'Frango Crocante',  'Filé de frango empanado, queijo, alface e maionese da casa.', 2690, 4, 'https://images.unsplash.com/photo-1606755962773-d324e0a13086?auto=format&fit=crop&w=800&q=80'),
+  ('Lanches',    'Veggie Burger',    'Hambúrguer de grão-de-bico, queijo, alface, tomate e molho de ervas.', 2790, 5, 'https://images.unsplash.com/photo-1520072959219-c595dc870360?auto=format&fit=crop&w=800&q=80'),
+  ('Porções',    'Batata Frita',     'Porção generosa com páprica e sal grosso. Serve 2 pessoas.', 1990, 1, 'https://images.unsplash.com/photo-1573080496219-bb080dd4f877?auto=format&fit=crop&w=800&q=80'),
+  ('Porções',    'Batata com Cheddar e Bacon', 'Batata frita coberta com cheddar cremoso e bacon em cubos.', 2790, 2, 'https://images.unsplash.com/photo-1585109649139-366815a0d713?auto=format&fit=crop&w=800&q=80'),
+  ('Porções',    'Anéis de Cebola',  'Anéis de cebola empanados com molho barbecue.', 1890, 3, 'https://images.unsplash.com/photo-1639024471283-03518883512d?auto=format&fit=crop&w=800&q=80'),
+  ('Bebidas',    'Refrigerante Lata', 'Coca, Guaraná ou Sprite — 350ml bem gelado.', 700, 1, 'https://images.unsplash.com/photo-1554866585-cd94860890b7?auto=format&fit=crop&w=800&q=80'),
+  ('Bebidas',    'Suco Natural',     'Laranja, maracujá ou abacaxi com hortelã — 500ml.', 1200, 2, 'https://images.unsplash.com/photo-1600271886742-f049cd451bba?auto=format&fit=crop&w=800&q=80'),
+  ('Bebidas',    'Milkshake',        'Chocolate, morango ou Ovomaltine — 400ml com chantilly.', 1890, 3, 'https://images.unsplash.com/photo-1572490122747-3968b75cc699?auto=format&fit=crop&w=800&q=80'),
+  ('Sobremesas', 'Brownie com Sorvete', 'Brownie quentinho com sorvete de creme e calda de chocolate.', 1690, 1, 'https://images.unsplash.com/photo-1606313564200-e75d5e30476c?auto=format&fit=crop&w=800&q=80'),
+  ('Sobremesas', 'Pudim da Casa',    'Pudim de leite condensado com calda de caramelo.', 990, 2, 'https://images.unsplash.com/photo-1488477181946-6428a0291777?auto=format&fit=crop&w=800&q=80')
+) AS v(category_name, name, description, price_cents, sort_order, image_url)
 JOIN categories c ON c.shop_id = s.id AND c.name = v.category_name
 WHERE s.slug = 'lanche-do-ze'
   AND NOT EXISTS (SELECT 1 FROM products x WHERE x.shop_id = s.id);
+
+-- Preenche a foto dos produtos de exemplo em bancos que já rodaram o seed
+-- antes da coluna image_url (só onde ainda está vazia; não sobrescreve foto do dono).
+UPDATE products p SET image_url = v.image_url
+FROM shops s
+CROSS JOIN (VALUES
+  ('X-Burger da Casa', 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=800&q=80'),
+  ('X-Bacon Crocante', 'https://images.unsplash.com/photo-1553979459-d2229ba7433b?auto=format&fit=crop&w=800&q=80'),
+  ('X-Tudo do Zé', 'https://images.unsplash.com/photo-1550547660-d9450f859349?auto=format&fit=crop&w=800&q=80'),
+  ('Frango Crocante', 'https://images.unsplash.com/photo-1606755962773-d324e0a13086?auto=format&fit=crop&w=800&q=80'),
+  ('Veggie Burger', 'https://images.unsplash.com/photo-1520072959219-c595dc870360?auto=format&fit=crop&w=800&q=80'),
+  ('Batata Frita', 'https://images.unsplash.com/photo-1573080496219-bb080dd4f877?auto=format&fit=crop&w=800&q=80'),
+  ('Batata com Cheddar e Bacon', 'https://images.unsplash.com/photo-1585109649139-366815a0d713?auto=format&fit=crop&w=800&q=80'),
+  ('Anéis de Cebola', 'https://images.unsplash.com/photo-1639024471283-03518883512d?auto=format&fit=crop&w=800&q=80'),
+  ('Refrigerante Lata', 'https://images.unsplash.com/photo-1554866585-cd94860890b7?auto=format&fit=crop&w=800&q=80'),
+  ('Suco Natural', 'https://images.unsplash.com/photo-1600271886742-f049cd451bba?auto=format&fit=crop&w=800&q=80'),
+  ('Milkshake', 'https://images.unsplash.com/photo-1572490122747-3968b75cc699?auto=format&fit=crop&w=800&q=80'),
+  ('Brownie com Sorvete', 'https://images.unsplash.com/photo-1606313564200-e75d5e30476c?auto=format&fit=crop&w=800&q=80'),
+  ('Pudim da Casa', 'https://images.unsplash.com/photo-1488477181946-6428a0291777?auto=format&fit=crop&w=800&q=80')
+) AS v(name, image_url)
+WHERE p.shop_id = s.id AND s.slug = 'lanche-do-ze'
+  AND p.name = v.name AND p.image_url = '';

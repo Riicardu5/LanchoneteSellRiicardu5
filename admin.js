@@ -241,6 +241,10 @@ function renderCatalog() {
       <select data-prod-category="${p.id}" aria-label="Categoria">${catOptions(p.categoryId)}</select>
       <input type="number" min="0" step="0.01" value="${(p.priceCents / 100).toFixed(2)}" data-prod-price="${p.id}" aria-label="Preço em reais" />
       <input type="text" value="${esc(p.description)}" data-prod-description="${p.id}" aria-label="Descrição" placeholder="Descrição" />
+      <span class="prod-image-field">
+        ${p.imageUrl ? `<img class="product-thumb" src="${esc(p.imageUrl)}" alt="" loading="lazy" data-prod-thumb="${p.id}" onerror="this.hidden=true" />` : `<img class="product-thumb" alt="" data-prod-thumb="${p.id}" hidden />`}
+        <input type="url" value="${esc(p.imageUrl || '')}" data-prod-image="${p.id}" aria-label="URL da foto" placeholder="URL da foto (https://…)" />
+      </span>
       <label class="check-label"><input type="checkbox" data-prod-active="${p.id}" ${p.active ? 'checked' : ''} /> ativo</label>
       <button class="btn btn-small" type="button" data-prod-save="${p.id}">Salvar</button>
       <button class="btn btn-ghost btn-small" type="button" data-prod-delete="${p.id}">Desativar</button>
@@ -265,6 +269,7 @@ function renderCatalog() {
         categoryId: $(`[data-prod-category="${b.dataset.prodSave}"]`).value || null,
         priceCents: toCents($(`[data-prod-price="${b.dataset.prodSave}"]`).value),
         description: $(`[data-prod-description="${b.dataset.prodSave}"]`).value,
+        imageUrl: $(`[data-prod-image="${b.dataset.prodSave}"]`).value,
         active: $(`[data-prod-active="${b.dataset.prodSave}"]`).checked,
       },
     }))));
@@ -337,11 +342,26 @@ function bindPanel() {
           categoryId: $('#product-category').value || null,
           priceCents: toCents($('#product-price').value),
           description: $('#product-description').value,
+          imageUrl: $('#product-image').value,
         },
       });
       e.target.reset();
+      $('#product-image-preview').hidden = true;
       await loadCatalog();
     } catch (err) { alert(err.message); }
+  });
+
+  const preview = (input, img) => {
+    const url = input.value.trim();
+    img.hidden = !url;
+    if (url) img.src = url;
+  };
+  $('#product-image').addEventListener('input', (e) => preview(e.target, $('#product-image-preview')));
+  document.addEventListener('input', (e) => {
+    if (e.target.matches?.('[data-prod-image]')) {
+      const img = $(`[data-prod-thumb="${e.target.dataset.prodImage}"]`);
+      if (img) preview(e.target, img);
+    }
   });
 
   $('#shop-form').addEventListener('submit', async (e) => {
