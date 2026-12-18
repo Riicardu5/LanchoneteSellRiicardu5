@@ -52,8 +52,17 @@ servidor a partir dos preços do banco.
 > ALTER TABLE products ADD COLUMN IF NOT EXISTS image_url text NOT NULL DEFAULT '';
 > ```
 >
-> A foto de cada produto é uma URL (http/https) editável no `/admin`,
-> aba Cardápio — cole o link da imagem e confira a prévia antes de salvar.
+> A foto de cada produto é editável no `/admin`, aba Cardápio, de dois
+> jeitos: **Enviar foto** (escolhe a imagem do celular/computador) ou
+> colar uma URL http/https. Confira a prévia e clique em Salvar; pra
+> tirar a foto, use **Remover foto** (o cardápio volta pro desenho padrão).
+>
+> A foto enviada não vai pra nenhum serviço externo: o navegador
+> redimensiona pra no máximo 1000px e comprime pra JPEG antes de salvar,
+> e ela fica guardada na própria coluna `image_url` do banco Neon
+> (limite de ~600 mil caracteres por foto, que a compressão respeita).
+> Como cada foto comprimida ocupa só algumas dezenas de KB, o banco
+> gratuito (1 GB) comporta centenas de fotos de produto sem custo.
 
 ### 4. Testar de ponta a ponta
 Faça um pedido como cliente na página pública (dentro do horário de

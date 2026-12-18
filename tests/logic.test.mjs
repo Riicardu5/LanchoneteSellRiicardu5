@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict';
 import {
   periodRange, summarizeRevenue, calcOrderTotals, buildPixPayload, crc16,
-  normalizePhone, isOpenAt, zonedTimeToUtc,
+  normalizePhone, isOpenAt, zonedTimeToUtc, validateProductImageUrl,
+  MAX_PRODUCT_IMAGE_LENGTH,
 } from '../lib/logic.mjs';
 import { hashPassword, verifyPassword, hashToken, safeEqual } from '../lib/auth.mjs';
 
@@ -107,6 +108,35 @@ check('telefone BR válido normaliza com 55', () => {
   assert.equal(normalizePhone('+55 47 3456-7890'), '554734567890');
   assert.equal(normalizePhone('123'), null);
   assert.equal(normalizePhone('(47) 19999-9999'), null);
+});
+
+// foto do produto (URL ou upload guardado no banco)
+check('foto vazia e URL http/https são aceitas', () => {
+  assert.deepEqual(validateProductImageUrl(''), { ok: true, value: '' });
+  assert.deepEqual(validateProductImageUrl(undefined), { ok: true, value: '' });
+  const url = 'https://images.unsplash.com/photo-123?w=800';
+  assert.deepEqual(validateProductImageUrl(` ${url} `), { ok: true, value: url });
+  assert.equal(validateProductImageUrl('javascript:alert(1)').ok, false);
+  assert.equal(validateProductImageUrl('https://exemplo.com/foto com espaco.jpg').ok, false);
+});
+check('data URL de imagem raster é aceita; svg/html são recusados', () => {
+  // cabeçalhos reais mínimos de JPEG/PNG/WebP em base64
+  const jpeg = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBD';
+  const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJ';
+  const webp = 'data:image/webp;base64,UklGRiQAAABXRUJQVlA4IBgAAAAwAQCdASoBAAEAAwA0JaQAA3AA/vuUAAA=';
+  for (const img of [jpeg, png, webp]) {
+    assert.deepEqual(validateProductImageUrl(img), { ok: true, value: img });
+  }
+  assert.equal(validateProductImageUrl('data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=').ok, false);
+  assert.equal(validateProductImageUrl('data:text/html;base64,PHNjcmlwdD5hbGVydCgxKTwvc2NyaXB0Pg==').ok, false);
+  // declarado jpeg mas conteúdo não é jpeg
+  assert.equal(validateProductImageUrl('data:image/jpeg;base64,aGVsbG8gd29ybGQ=').ok, false);
+});
+check('foto enviada acima do limite é recusada com mensagem clara', () => {
+  const huge = 'data:image/jpeg;base64,/9j/' + 'A'.repeat(MAX_PRODUCT_IMAGE_LENGTH);
+  const result = validateProductImageUrl(huge);
+  assert.equal(result.ok, false);
+  assert.match(result.error, /muito grande/);
 });
 
 // senha / token

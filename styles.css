@@ -752,6 +752,11 @@ code {
 }
 .prod-image-field { display: flex; gap: 0.5rem; align-items: center; }
 .prod-image-field input { flex: 1; }
+.prod-image-controls { display: grid; gap: 0.4rem; flex: 1; min-width: 0; }
+.prod-image-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+.prod-image-actions .btn { margin-top: 0; }
+.prod-upload-btn { cursor: pointer; }
+.field .prod-image-actions { margin-bottom: 0.5rem; }
 .option-grid-2 { grid-template-columns: 1fr 1fr; }
 .field select {
   width: 100%; font: inherit; color: var(--text); background: var(--bg-soft);

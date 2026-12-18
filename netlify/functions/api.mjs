@@ -5,7 +5,7 @@ import QRCode from 'qrcode';
 import { createHash, randomUUID } from 'node:crypto';
 import {
   periodRange, summarizeRevenue, calcOrderTotals, buildPixPayload,
-  normalizePhone, isValidEmail, dateStrInZone, isOpenAt, TIME_ZONE,
+  normalizePhone, isValidEmail, dateStrInZone, isOpenAt, validateProductImageUrl, TIME_ZONE,
 } from '../../lib/logic.mjs';
 import { hashPassword, verifyPassword, newSessionToken, hashToken, safeEqual } from '../../lib/auth.mjs';
 
@@ -388,10 +388,9 @@ async function ownerCrud(sql, owner, kind, method, id, body) {
         WHERE id = ${id} AND shop_id = ${owner.shop_id} RETURNING id`;
       return rows.length ? json({ ok: true }) : fail(404, 'Categoria não encontrada.');
     }
-    const imageUrl = String(body.imageUrl || '').trim();
-    if (imageUrl && (imageUrl.length > 1000 || !/^https?:\/\/[^\s]+$/i.test(imageUrl))) {
-      return fail(400, 'URL da foto inválida. Use um link http/https ou deixe vazio.');
-    }
+    const image = validateProductImageUrl(body.imageUrl);
+    if (!image.ok) return fail(400, image.error);
+    const imageUrl = image.value;
     const price = Number(body.priceCents);
     if (!Number.isInteger(price) || price < 0) return fail(400, 'Preço inválido.');
     let categoryId = body.categoryId || null;

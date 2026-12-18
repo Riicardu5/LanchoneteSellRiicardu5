@@ -17,6 +17,99 @@ const money = (cents) => (cents / 100).toLocaleString('pt-BR', { style: 'currenc
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const toCents = (v) => Math.round(Number(String(v).replace(',', '.')) * 100);
 
+// ---------------- foto do produto (upload ou URL) ----------------
+// Foto enviada fica guardada (comprimida) no próprio banco, como data URL
+// na coluna image_url. No campo de URL ela não aparece (é gigante): fica
+// em dataset.uploadedImage do input, e o campo mostra só um aviso.
+const MAX_IMAGE_SIDE = 1000;
+const MAX_IMAGE_LENGTH = 600_000; // mesmo teto validado na API
+
+const isUploadedImage = (value) => String(value || '').startsWith('data:image/');
+const imageValueOf = (input) => input?.dataset.uploadedImage || input?.value.trim() || '';
+
+function setImagePreview(img, value) {
+  if (!img) return;
+  img.hidden = !value;
+  if (value) img.src = value;
+  else img.removeAttribute('src');
+}
+
+function setImageField(input, img, value) {
+  if (!input) return;
+  if (isUploadedImage(value)) {
+    input.dataset.uploadedImage = value;
+    input.value = '';
+    input.placeholder = 'Foto enviada (guardada no banco) — ou cole uma URL pra trocar';
+  } else {
+    delete input.dataset.uploadedImage;
+    input.value = value || '';
+    input.placeholder = '…ou cole a URL da foto (https://…)';
+  }
+  setImagePreview(img, value);
+}
+
+/** Redimensiona pra no máx. 1000px e comprime pra JPEG ~0.8 (fundo branco). */
+async function compressImageFile(file) {
+  if (!file.type.startsWith('image/')) throw new Error('Escolha um arquivo de imagem.');
+  let bitmap = null;
+  let objectUrl = null;
+  try {
+    if (window.createImageBitmap) {
+      try {
+        bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+      } catch {
+        bitmap = await createImageBitmap(file);
+      }
+    } else {
+      objectUrl = URL.createObjectURL(file);
+      bitmap = await new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => reject(new Error('Não consegui ler essa imagem. Tente outra foto (JPG ou PNG).'));
+        img.src = objectUrl;
+      });
+    }
+    const width = bitmap.naturalWidth || bitmap.width;
+    const height = bitmap.naturalHeight || bitmap.height;
+    if (!width || !height) throw new Error('Não consegui ler essa imagem. Tente outra foto (JPG ou PNG).');
+
+    let side = MAX_IMAGE_SIDE;
+    let quality = 0.8;
+    let dataUrl = '';
+    for (let attempt = 0; attempt < 6; attempt++) {
+      const scale = Math.min(1, side / Math.max(width, height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(width * scale));
+      canvas.height = Math.max(1, Math.round(height * scale));
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#fff'; // PNG transparente vira fundo branco no JPEG
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      dataUrl = canvas.toDataURL('image/jpeg', quality);
+      if (dataUrl.length <= MAX_IMAGE_LENGTH) return dataUrl;
+      quality = Math.max(0.45, quality - 0.15);
+      side = Math.round(side * 0.8);
+    }
+    throw new Error('Essa foto ficou grande demais mesmo comprimida. Tente uma imagem menor.');
+  } finally {
+    bitmap?.close?.();
+    if (objectUrl) URL.revokeObjectURL(objectUrl);
+  }
+}
+
+async function handleImageFile(file, input, img, statusEl) {
+  if (!file) return;
+  if (statusEl) statusEl.textContent = 'Comprimindo a foto…';
+  try {
+    const dataUrl = await compressImageFile(file);
+    setImageField(input, img, dataUrl);
+    if (statusEl) statusEl.textContent = 'Foto pronta — clique em Salvar/Adicionar pra guardar.';
+  } catch (err) {
+    if (statusEl) statusEl.textContent = err.message;
+    else alert(err.message);
+  }
+}
+
 async function api(path, options = {}) {
   const res = await fetch(path, {
     credentials: 'same-origin',
@@ -243,7 +336,17 @@ function renderCatalog() {
       <input type="text" value="${esc(p.description)}" data-prod-description="${p.id}" aria-label="Descrição" placeholder="Descrição" />
       <span class="prod-image-field">
         ${p.imageUrl ? `<img class="product-thumb" src="${esc(p.imageUrl)}" alt="" loading="lazy" data-prod-thumb="${p.id}" onerror="this.hidden=true" />` : `<img class="product-thumb" alt="" data-prod-thumb="${p.id}" hidden />`}
-        <input type="url" value="${esc(p.imageUrl || '')}" data-prod-image="${p.id}" aria-label="URL da foto" placeholder="URL da foto (https://…)" />
+        <span class="prod-image-controls">
+          <input type="url" value="${isUploadedImage(p.imageUrl) ? '' : esc(p.imageUrl || '')}"
+            ${isUploadedImage(p.imageUrl) ? `data-uploaded-image="${esc(p.imageUrl)}"` : ''}
+            data-prod-image="${p.id}" aria-label="Foto do produto"
+            placeholder="${isUploadedImage(p.imageUrl) ? 'Foto enviada (guardada no banco) — ou cole uma URL pra trocar' : '…ou cole a URL da foto (https://…)'}" />
+          <span class="prod-image-actions">
+            <label class="btn btn-ghost btn-small prod-upload-btn" for="prod-image-file-${p.id}">Enviar foto</label>
+            <input id="prod-image-file-${p.id}" type="file" accept="image/*" hidden data-prod-image-file="${p.id}" />
+            <button class="btn btn-ghost btn-small" type="button" data-prod-image-remove="${p.id}">Remover foto</button>
+          </span>
+        </span>
       </span>
       <label class="check-label"><input type="checkbox" data-prod-active="${p.id}" ${p.active ? 'checked' : ''} /> ativo</label>
       <button class="btn btn-small" type="button" data-prod-save="${p.id}">Salvar</button>
@@ -269,7 +372,7 @@ function renderCatalog() {
         categoryId: $(`[data-prod-category="${b.dataset.prodSave}"]`).value || null,
         priceCents: toCents($(`[data-prod-price="${b.dataset.prodSave}"]`).value),
         description: $(`[data-prod-description="${b.dataset.prodSave}"]`).value,
-        imageUrl: $(`[data-prod-image="${b.dataset.prodSave}"]`).value,
+        imageUrl: imageValueOf($(`[data-prod-image="${b.dataset.prodSave}"]`)),
         active: $(`[data-prod-active="${b.dataset.prodSave}"]`).checked,
       },
     }))));
@@ -342,25 +445,55 @@ function bindPanel() {
           categoryId: $('#product-category').value || null,
           priceCents: toCents($('#product-price').value),
           description: $('#product-description').value,
-          imageUrl: $('#product-image').value,
+          imageUrl: imageValueOf($('#product-image')),
         },
       });
       e.target.reset();
-      $('#product-image-preview').hidden = true;
+      setImageField($('#product-image'), $('#product-image-preview'), '');
+      $('#product-image-status').textContent =
+        'Do celular ou computador: a foto é comprimida e guardada no banco da loja.';
       await loadCatalog();
     } catch (err) { alert(err.message); }
   });
 
-  const preview = (input, img) => {
+  // Digitar uma URL troca a foto enviada; limpar o campo sem foto enviada
+  // apaga a prévia. A foto enviada só sai no "Remover foto" ou colando URL.
+  const onImageUrlInput = (input, img) => {
     const url = input.value.trim();
-    img.hidden = !url;
-    if (url) img.src = url;
+    if (url) delete input.dataset.uploadedImage;
+    setImagePreview(img, url || input.dataset.uploadedImage || '');
   };
-  $('#product-image').addEventListener('input', (e) => preview(e.target, $('#product-image-preview')));
+  $('#product-image').addEventListener('input', (e) =>
+    onImageUrlInput(e.target, $('#product-image-preview')));
+  $('#product-image-file').addEventListener('change', async (e) => {
+    await handleImageFile(e.target.files?.[0], $('#product-image'),
+      $('#product-image-preview'), $('#product-image-status'));
+    e.target.value = ''; // permite escolher o mesmo arquivo de novo
+  });
+  $('#product-image-remove').addEventListener('click', () => {
+    setImageField($('#product-image'), $('#product-image-preview'), '');
+    $('#product-image-status').textContent =
+      'Foto removida — sem foto, o cardápio mostra o desenho padrão.';
+  });
+
   document.addEventListener('input', (e) => {
     if (e.target.matches?.('[data-prod-image]')) {
-      const img = $(`[data-prod-thumb="${e.target.dataset.prodImage}"]`);
-      if (img) preview(e.target, img);
+      onImageUrlInput(e.target, $(`[data-prod-thumb="${e.target.dataset.prodImage}"]`));
+    }
+  });
+  document.addEventListener('change', async (e) => {
+    if (e.target.matches?.('[data-prod-image-file]')) {
+      const id = e.target.dataset.prodImageFile;
+      await handleImageFile(e.target.files?.[0],
+        $(`[data-prod-image="${id}"]`), $(`[data-prod-thumb="${id}"]`), null);
+      e.target.value = '';
+    }
+  });
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest?.('[data-prod-image-remove]');
+    if (btn) {
+      const id = btn.dataset.prodImageRemove;
+      setImageField($(`[data-prod-image="${id}"]`), $(`[data-prod-thumb="${id}"]`), '');
     }
   });
 
