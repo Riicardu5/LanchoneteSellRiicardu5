@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Lanche do Zé — lanchonete com cardápio online, pedido pra retirada ou entrega e pagamento no Pix, dinheiro ou cartão." />
+  <title>Lanche do Zé — Lanchonete</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="#inicio" aria-label="Lanche do Zé — voltar ao início">
+        <span class="brand-mark" aria-hidden="true">🍔</span>
+        <span>
+          <strong data-shop-name>Lanche do Zé</strong>
+          <small>Lanchonete</small>
+        </span>
+      </a>
+
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="menu-principal" id="nav-toggle">
+        <span class="sr-only">Abrir menu</span>
+        <span aria-hidden="true">☰</span>
+      </button>
+
+      <nav class="main-nav" id="menu-principal" aria-label="Navegação principal">
+        <a href="#cardapio">Cardápio</a>
+        <a href="#sobre">Sobre</a>
+        <a href="#visita">Visita</a>
+        <a class="nav-login" href="/admin">Entrar</a>
+        <a class="btn btn-small" href="#pedido" id="nav-cart">Meu pedido</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="conteudo">
+    <!-- HERO -->
+    <section class="hero" id="inicio">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow">Lanches · Porções · Delivery</p>
+          <h1>Lanche caprichado, pedido em 1 minuto.</h1>
+          <p class="hero-text">
+            Monte seu pedido no cardápio, escolha retirada ou entrega e pague
+            do jeito que preferir. Sem cadastro, sem enrolação — a gente
+            prepara na hora que o pedido chega.
+          </p>
+          <div class="hero-actions">
+            <a class="btn btn-large" href="#cardapio">Ver cardápio</a>
+            <a class="btn btn-ghost btn-large" href="#pedido">Meu pedido</a>
+          </div>
+          <ul class="hero-badges" aria-label="Diferenciais">
+            <li id="open-badge">Confira os horários abaixo</li>
+            <li>Retirada no balcão ou entrega</li>
+            <li>Pix, dinheiro ou cartão</li>
+          </ul>
+        </div>
+
+        <div class="hero-card" aria-hidden="true">
+          <div class="hero-card-inner">
+            <p class="hero-emoji">🍔🍟🥤</p>
+            <p class="hero-card-title" data-shop-name>Lanche do Zé</p>
+            <p class="hero-card-sub">Desde 2015 matando a fome da vizinhança</p>
+            <div class="hero-card-row">
+              <span>Seg a Sáb</span><strong data-hours-weekday>10h às 23h</strong>
+            </div>
+            <div class="hero-card-row">
+              <span>Domingo</span><strong data-hours-sunday>16h às 23h</strong>
+            </div>
+            <div class="hero-card-row">
+              <span>Entrega</span><strong data-delivery-fee>—</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CARDÁPIO -->
+    <section class="section" id="cardapio">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow">Cardápio</p>
+          <h2>O que vai ser hoje?</h2>
+          <p>Preços atualizados pela lanchonete. Toque em "Adicionar" e monte seu pedido.</p>
+        </div>
+        <div class="category-chips" id="category-chips" aria-label="Categorias do cardápio"></div>
+        <div id="menu"></div>
+        <p class="empty-note" id="menu-empty" hidden>Cardápio indisponível no momento. Tente de novo daqui a pouco.</p>
+      </div>
+    </section>
+
+    <!-- PEDIDO / CHECKOUT -->
+    <section class="section section-alt" id="pedido">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow">Seu pedido</p>
+          <h2>Revisar e enviar</h2>
+          <p id="min-order-note">Confira os itens, preencha seus dados e envie. A gente confirma pelo WhatsApp.</p>
+        </div>
+
+        <div class="booking" id="checkout">
+          <div id="cart-empty" class="empty-note">
+            Seu carrinho está vazio. <a href="#cardapio">Escolher no cardápio</a>
+          </div>
+
+          <div id="cart-area" hidden>
+            <ul class="cart-list" id="cart-list"></ul>
+            <div class="cart-totals" id="cart-totals"></div>
+
+            <form id="checkout-form" novalidate>
+              <div class="form-grid">
+                <label class="field">
+                  <span>Seu nome</span>
+                  <input id="customer-name" type="text" autocomplete="name" required />
+                </label>
+                <label class="field">
+                  <span>WhatsApp (com DDD)</span>
+                  <input id="customer-phone" type="tel" autocomplete="tel" placeholder="(47) 99999-9999" required />
+                </label>
+              </div>
+
+              <fieldset class="booking-panel">
+                <legend>Como você quer receber?</legend>
+                <div class="option-grid option-grid-2">
+                  <button class="option" type="button" data-fulfillment="pickup" aria-pressed="true">
+                    <strong>🏃 Retirada</strong>
+                    <span>Você busca no balcão, sem taxa.</span>
+                  </button>
+                  <button class="option" type="button" data-fulfillment="delivery" aria-pressed="false">
+                    <strong>🛵 Entrega</strong>
+                    <span id="delivery-option-note">Levamos até você.</span>
+                  </button>
+                </div>
+                <label class="field" id="address-field" hidden>
+                  <span>Endereço completo (rua, número, bairro, complemento)</span>
+                  <input id="customer-address" type="text" autocomplete="street-address" />
+                </label>
+              </fieldset>
+
+              <fieldset class="booking-panel">
+                <legend>Forma de pagamento</legend>
+                <div class="option-grid" id="payment-options">
+                  <button class="option" type="button" data-payment="pix" aria-pressed="false" id="payment-pix" hidden>
+                    <strong>⚡ Pix</strong>
+                    <span>QR Code na tela depois de enviar o pedido.</span>
+                  </button>
+                  <button class="option" type="button" data-payment="cash" aria-pressed="true">
+                    <strong>💵 Dinheiro</strong>
+                    <span>Paga na retirada ou na entrega.</span>
+                  </button>
+                  <button class="option" type="button" data-payment="card" aria-pressed="false">
+                    <strong>💳 Cartão</strong>
+                    <span>Maquininha na retirada ou na entrega.</span>
+                  </button>
+                </div>
+                <label class="field" id="change-field">
+                  <span>Precisa de troco pra quanto? <span class="optional">(opcional)</span></span>
+                  <input id="change-for" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Ex.: 50" />
+                </label>
+              </fieldset>
+
+              <label class="field">
+                <span>Observação do pedido <span class="optional">(opcional)</span></span>
+                <input id="order-notes" type="text" placeholder="Ex.: sem cebola em tudo, capricha no molho" />
+              </label>
+
+              <p class="field-error" id="checkout-error" role="alert" hidden></p>
+              <button class="btn btn-large" type="submit" id="submit-order">Enviar pedido</button>
+            </form>
+          </div>
+
+          <div id="order-done" hidden>
+            <div class="confirmation">
+              <p class="confirmation-icon" aria-hidden="true">✅</p>
+              <h3>Pedido recebido!</h3>
+              <p id="order-done-summary"></p>
+              <div id="pix-area" hidden>
+                <h4>Pague com Pix</h4>
+                <img id="pix-qr" alt="QR Code Pix do pedido" width="240" height="240" />
+                <label class="field">
+                  <span>Pix copia e cola</span>
+                  <textarea id="pix-payload" rows="3" readonly></textarea>
+                </label>
+                <button class="btn btn-ghost" type="button" id="copy-pix">Copiar código Pix</button>
+                <p class="panel-hint">
+                  Depois de pagar, a lanchonete confirma o recebimento e marca
+                  seu pedido como pago — a confirmação é manual, pode levar
+                  alguns minutos.
+                </p>
+              </div>
+              <p class="panel-hint">Qualquer dúvida, chama a gente no WhatsApp da loja.</p>
+              <button class="btn" type="button" id="new-order">Fazer outro pedido</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SOBRE -->
+    <section class="section" id="sobre">
+      <div class="container about-grid">
+        <div>
+          <p class="eyebrow">Sobre</p>
+          <h2>Tradição de bairro, lanche de verdade.</h2>
+          <p>
+            O <span data-shop-name>Lanche do Zé</span> nasceu em 2015 numa
+            portinha do Centro e cresceu no boca a boca: hambúrguer prensado
+            na chapa, molho da casa e porção que serve a mesa toda.
+          </p>
+          <p>
+            Agora dá pra pedir pelo site, sem precisar ligar. Você monta o
+            pedido, a gente prepara e avisa quando estiver pronto.
+          </p>
+        </div>
+        <ul class="about-list">
+          <li><strong>Chapa quente</strong><span>Lanche montado na hora, nunca requentado.</span></li>
+          <li><strong>Molho da casa</strong><span>Receita do Zé, segredo desde 2015.</span></li>
+          <li><strong>Preço justo</strong><span>Combo completo sem pesar no bolso.</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- VISITA -->
+    <section class="section section-alt" id="visita">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow">Visita</p>
+          <h2>Onde a gente fica</h2>
+        </div>
+        <div class="visit-grid">
+          <div class="info-card">
+            <h3>Endereço</h3>
+            <p data-shop-address>Rua das Palmeiras, 456 — Centro</p>
+            <p><a id="maps-link" href="#" target="_blank" rel="noopener">Abrir no mapa</a></p>
+          </div>
+          <div class="info-card">
+            <h3>Horários</h3>
+            <ul class="hours-list" id="hours-list"></ul>
+          </div>
+          <div class="info-card">
+            <h3>Contato</h3>
+            <p><a id="whatsapp-link" href="#" target="_blank" rel="noopener">Chamar no WhatsApp</a></p>
+            <p data-shop-instagram>@lanche.do.ze</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p><strong data-shop-name>Lanche do Zé</strong> — site demonstrativo.</p>
+      <p><a class="nav-login" href="/admin">Entrar</a></p>
+    </div>
+  </footer>
+
+  <a class="cart-bar" id="cart-bar" href="#pedido" hidden>
+    <span id="cart-bar-count">0 itens</span>
+    <strong id="cart-bar-total">R$ 0,00</strong>
+    <span>Ver pedido →</span>
+  </a>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Painel do dono — Lanche do Zé</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="/" aria-label="Voltar ao site da lanchonete">
+        <span class="brand-mark" aria-hidden="true">🍔</span>
+        <span>
+          <strong data-shop-name>Lanche do Zé</strong>
+          <small>Painel do dono</small>
+        </span>
+      </a>
+      <nav class="main-nav" aria-label="Navegação do painel">
+        <a href="/">← Voltar ao site</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="conteudo">
+    <section class="section section-alt" id="painel">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow">Só o dono entra</p>
+          <h1>Painel do dono</h1>
+          <p>Pedidos, cardápio, preços e faturamento da <span data-shop-name>Lanche do Zé</span>, atrás de login.</p>
+        </div>
+
+        <div class="owner-card" id="owner-auth">
+          <form id="owner-login-form" novalidate>
+            <h3>Entrar</h3>
+            <div class="form-grid">
+              <div class="field">
+                <label for="login-email">E-mail do dono</label>
+                <input id="login-email" type="email" autocomplete="username" required />
+              </div>
+              <div class="field">
+                <label for="login-password">Senha</label>
+                <input id="login-password" type="password" autocomplete="current-password" required />
+              </div>
+            </div>
+            <p class="booking-error" id="login-error" role="alert" hidden></p>
+            <button class="btn" type="submit">Entrar</button>
+          </form>
+
+          <form id="owner-setup-form" hidden novalidate>
+            <h3>Criar login do dono (primeira vez)</h3>
+            <p class="panel-hint">Este cadastro só funciona com o token de configuração e fecha depois que o primeiro dono é criado.</p>
+            <div class="form-grid">
+              <div class="field">
+                <label for="setup-name">Seu nome</label>
+                <input id="setup-name" type="text" autocomplete="name" />
+              </div>
+              <div class="field">
+                <label for="setup-email">E-mail</label>
+                <input id="setup-email" type="email" autocomplete="username" required />
+              </div>
+              <div class="field">
+                <label for="setup-password">Senha (mín. 8 caracteres)</label>
+                <input id="setup-password" type="password" autocomplete="new-password" required />
+              </div>
+              <div class="field">
+                <label for="setup-token">Token de configuração</label>
+                <input id="setup-token" type="password" autocomplete="off" required />
+              </div>
+            </div>
+            <p class="booking-error" id="setup-error" role="alert" hidden></p>
+            <button class="btn" type="submit">Criar login do dono</button>
+          </form>
+        </div>
+
+        <div id="owner-panel" hidden>
+          <div class="agenda-toolbar">
+            <p class="panel-hint" id="owner-who"></p>
+            <button class="btn btn-ghost btn-small" type="button" id="owner-logout">Sair</button>
+          </div>
+
+          <div class="owner-tabs" role="tablist" aria-label="Painel do dono">
+            <button class="btn btn-small" type="button" data-owner-tab="pedidos">Pedidos</button>
+            <button class="btn btn-ghost btn-small" type="button" data-owner-tab="faturamento">Faturamento</button>
+            <button class="btn btn-ghost btn-small" type="button" data-owner-tab="cardapio">Cardápio</button>
+            <button class="btn btn-ghost btn-small" type="button" data-owner-tab="loja">Loja</button>
+          </div>
+
+          <!-- PEDIDOS -->
+          <div data-owner-pane="pedidos">
+            <div class="agenda-toolbar">
+              <div class="agenda-stats" id="orders-stats" aria-live="polite"></div>
+              <label class="agenda-filter">
+                <span>Mostrar</span>
+                <select id="orders-filter">
+                  <option value="active">Em andamento</option>
+                  <option value="today">Hoje</option>
+                  <option value="all">Todos</option>
+                </select>
+              </label>
+              <button class="btn btn-ghost btn-small" type="button" id="orders-refresh">Atualizar</button>
+            </div>
+            <div class="agenda-list" id="orders-list"></div>
+            <p class="empty-note" id="orders-empty" hidden>Nenhum pedido por aqui ainda.</p>
+          </div>
+
+          <!-- FATURAMENTO -->
+          <div data-owner-pane="faturamento" hidden>
+            <div class="owner-tabs" aria-label="Período do faturamento">
+              <button class="btn btn-ghost btn-small" type="button" data-revenue-period="day">Dia</button>
+              <button class="btn btn-ghost btn-small" type="button" data-revenue-period="week">Semana</button>
+              <button class="btn btn-small" type="button" data-revenue-period="month">Mês</button>
+              <label class="agenda-filter">
+                <span>Data de referência</span>
+                <input type="date" id="revenue-date" />
+              </label>
+            </div>
+            <div class="agenda-stats" id="revenue-stats" aria-live="polite"></div>
+            <div class="visit-grid">
+              <article class="info-card">
+                <h3>Por produto</h3>
+                <ul class="hours-list" id="revenue-by-product"></ul>
+              </article>
+              <article class="info-card">
+                <h3>Por categoria</h3>
+                <ul class="hours-list" id="revenue-by-category"></ul>
+              </article>
+            </div>
+            <p class="panel-hint">Conta só pedidos entregues/concluídos, pela data da conclusão e pelos preços gravados no pedido.</p>
+          </div>
+
+          <!-- CARDÁPIO -->
+          <div data-owner-pane="cardapio" hidden>
+            <div class="owner-card">
+              <h3>Categorias</h3>
+              <div id="owner-categories"></div>
+              <form id="category-form" novalidate>
+                <div class="form-grid">
+                  <div class="field"><label for="category-name">Nova categoria</label><input id="category-name" type="text" required /></div>
+                </div>
+                <button class="btn btn-small" type="submit">Adicionar categoria</button>
+              </form>
+            </div>
+
+            <div class="owner-card">
+              <h3>Produtos</h3>
+              <div id="owner-products"></div>
+              <form id="product-form" novalidate>
+                <div class="form-grid">
+                  <div class="field"><label for="product-name">Novo produto</label><input id="product-name" type="text" required /></div>
+                  <div class="field"><label for="product-category">Categoria</label><select id="product-category"></select></div>
+                  <div class="field"><label for="product-price">Preço (R$)</label><input id="product-price" type="number" min="0" step="0.01" required /></div>
+                  <div class="field"><label for="product-description">Descrição</label><input id="product-description" type="text" /></div>
+                </div>
+                <button class="btn btn-small" type="submit">Adicionar produto</button>
+              </form>
+            </div>
+          </div>
+
+          <!-- LOJA -->
+          <div data-owner-pane="loja" hidden>
+            <form id="shop-form" class="owner-card" novalidate>
+              <h3>Dados da loja</h3>
+              <div class="form-grid">
+                <div class="field"><label for="shop-name">Nome</label><input id="shop-name" type="text" required /></div>
+                <div class="field"><label for="shop-address">Endereço</label><input id="shop-address" type="text" /></div>
+                <div class="field"><label for="shop-whatsapp-input">WhatsApp (com DDD)</label><input id="shop-whatsapp-input" type="tel" /></div>
+                <div class="field"><label for="shop-instagram-input">Instagram</label><input id="shop-instagram-input" type="text" /></div>
+                <div class="field"><label for="shop-delivery-fee">Taxa de entrega (R$)</label><input id="shop-delivery-fee" type="number" min="0" step="0.01" /></div>
+                <div class="field"><label for="shop-min-order">Pedido mínimo (R$)</label><input id="shop-min-order" type="number" min="0" step="0.01" /></div>
+              </div>
+              <div id="shop-hours-editor"></div>
+
+              <h3>Pix</h3>
+              <p class="panel-hint">
+                Ligando o Pix, o cliente vê o QR Code e o copia-e-cola com o
+                valor do pedido. A confirmação do pagamento é manual: confira
+                no seu banco e marque o pedido como pago na aba Pedidos.
+              </p>
+              <div class="form-grid">
+                <div class="field">
+                  <label for="shop-pix-enabled">Aceitar Pix no site</label>
+                  <select id="shop-pix-enabled">
+                    <option value="false">Desligado</option>
+                    <option value="true">Ligado</option>
+                  </select>
+                </div>
+                <div class="field"><label for="shop-pix-key">Chave Pix</label><input id="shop-pix-key" type="text" placeholder="CPF, e-mail, telefone ou chave aleatória" /></div>
+                <div class="field"><label for="shop-pix-name">Nome do recebedor</label><input id="shop-pix-name" type="text" /></div>
+                <div class="field"><label for="shop-pix-city">Cidade</label><input id="shop-pix-city" type="text" /></div>
+              </div>
+
+              <p class="booking-error" id="shop-error" role="alert" hidden></p>
+              <p class="panel-hint" id="shop-saved" hidden>Salvo!</p>
+              <button class="btn" type="submit">Salvar dados da loja</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p><strong data-shop-name>Lanche do Zé</strong> — painel de administração.</p>
+      <p><a href="/">Ver o site público</a></p>
+    </div>
+  </footer>
+
+  <script src="admin.js"></script>
+</body>
+</html>
